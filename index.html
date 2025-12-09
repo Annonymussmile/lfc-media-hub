@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LFC Gloryland Media Hub</title>
+    <style>
+        /* --- CSS VARIABLES & RESET --- */
+        :root {
+            --primary-purple: #7E22CE;
+            --dark-purple: #581c87;
+            --light-purple: #f3e8ff;
+            --bg-gray: #f9fafb;
+            --text-dark: #111827;
+            --text-gray: #6b7280;
+            --danger: #ef4444;
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-gray); color: var(--text-dark); overflow-x: hidden; }
+
+        /* --- UTILITIES --- */
+        .hidden { display: none !important; }
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-primary { background-color: var(--primary-purple); color: white; }
+        .btn-primary:hover { background-color: var(--dark-purple); }
+        .btn-danger { background-color: var(--danger); color: white; padding: 5px 10px; font-size: 0.8rem; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary-purple); color: var(--primary-purple); }
+        .w-full { width: 100%; }
+        .form-input { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; }
+
+        /* --- HEADER --- */
+        header { background: white; padding: 15px 0; border-bottom: 1px solid #e5e7eb; position: sticky; top: 0; z-index: 1000; }
+        .nav-container { max-width: 1200px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .brand { font-weight: 800; font-size: 1.25rem; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .brand span { color: var(--primary-purple); }
+        
+        /* --- RESTORED HERO SLIDER (ATTRACTIVE) --- */
+        .hero-section { position: relative; height: 500px; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; background-color: #000; margin-bottom: 40px; }
+        .hero-slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; opacity: 0; transition: opacity 1s ease-in-out, transform 8s linear; transform: scale(1); }
+        .hero-slide.active { opacity: 0.6; transform: scale(1.15); }
+        .hero-content { position: relative; z-index: 10; padding: 20px; max-width: 800px; animation: slideUp 1s ease-out; }
+        .hero-content h1 { font-size: 3rem; color: white; font-weight: 900; margin-bottom: 15px; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        .hero-content p { color: rgba(255,255,255,0.9); font-size: 1.2rem; margin-bottom: 25px; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- DASHBOARD & TABS --- */
+        .dashboard-container { max-width: 1200px; margin: 0 auto; padding: 0 20px 50px 20px; }
+        .dash-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #e5e7eb; flex-wrap: wrap; }
+        .dash-tab { padding: 10px 20px; cursor: pointer; font-weight: 600; color: var(--text-gray); border-bottom: 2px solid transparent; margin-bottom: -2px; }
+        .dash-tab.active { color: var(--primary-purple); border-bottom-color: var(--primary-purple); }
+
+        /* --- FOLDERS & FILES --- */
+        .folder-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 20px; margin-top: 20px; }
+        .folder-item { text-align: center; background: white; padding: 20px; border-radius: 12px; box-shadow: var(--shadow-md); cursor: pointer; border: 1px solid #e5e7eb; transition: 0.2s; }
+        .folder-item:hover { transform: translateY(-3px); border-color: var(--primary-purple); }
+
+        .public-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 25px; }
+        .file-card { background: white; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-md); transition: 0.2s; position: relative; }
+        .file-card:hover { transform: translateY(-5px); }
+        .card-visual { height: 180px; width: 100%; object-fit: cover; background: #eee; cursor: pointer; position: relative; }
+        .card-visual:hover::after { content: '▶ Preview'; position: absolute; inset: 0; background: rgba(0,0,0,0.4); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; }
+        
+        /* --- ADMIN UPLOAD CARD --- */
+        .upload-card { background: white; padding: 30px; border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: var(--shadow-md); }
+        .file-list-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; background: white; }
+        .file-list-item:last-child { border-bottom: none; }
+
+        /* --- PREVIEW MODAL --- */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 2000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+        .modal-content { background: white; padding: 20px; border-radius: 12px; max-width: 90%; max-height: 90vh; width: 800px; position: relative; text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .close-modal { position: absolute; top: 10px; right: 15px; font-size: 24px; cursor: pointer; color: #333; font-weight: bold; }
+        .preview-media { max-width: 100%; max-height: 60vh; border-radius: 8px; margin-bottom: 15px; }
+
+        /* --- BULK BAR --- */
+        #bulkDownloadBar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--dark-purple); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="nav-container">
+            <div class="brand" onclick="showPublic()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 13c-1.1 0-2 .9-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c0-1.1-.9-2-2-2"/><path d="M12 3v10"/></svg>
+                LFC <span>GLORYLAND</span>
+            </div>
+            <nav style="display: flex; gap: 15px;">
+                <button class="btn btn-outline" onclick="showPublic()">Home</button>
+                <button class="btn btn-primary" onclick="showLogin()">Admin Portal</button>
+            </nav>
+        </div>
+    </header>
+
+    <div id="previewModal" class="hidden modal-overlay">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closePreview()">×</span>
+            <h3 id="previewTitle" style="margin-bottom: 15px;">File Preview</h3>
+            
+            <div id="previewContainer" style="width: 100%; display: flex; justify-content: center;"></div>
+            
+            <div style="margin-top: 20px; width: 100%;">
+                <a id="previewDownloadLink" href="#" class="btn btn-primary w-full">Download File</a>
+            </div>
+        </div>
+    </div>
+
+    <div id="publicView">
+        
+        <div class="hero-section">
+            <div class="hero-slide active" style="background-image: url('https://images.unsplash.com/photo-1438232992991-995b7058bbb3?q=80&w=2073');"></div>
+            <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1543791959-12b3f543282a?q=80&w=2070');"></div>
+            <div class="hero-slide" style="background-image: url('https://images.unsplash.com/photo-1510936111840-65e151ad71bb?q=80&w=2090');"></div>
+
+            <div class="hero-content">
+                <h1>WELCOME TO THE<br>LFC GLORYLAND MEDIA HUB</h1>
+                <p>Preview and Download our latest sermons, photos, and resources.</p>
+                <button class="btn btn-primary" onclick="document.getElementById('galleryStart').scrollIntoView({behavior:'smooth'})">Explore Library</button>
+            </div>
+        </div>
+
+        <div class="dashboard-container" id="galleryStart">
+            <div class="dash-tabs" style="justify-content: center;">
+                <span class="dash-tab active" onclick="renderPublicFolderView('Photo')">Photos</span>
+                <span class="dash-tab" onclick="renderPublicFolderView('Graphic')">Graphics</span>
+                <span class="dash-tab" onclick="renderPublicFolderView('Video')">Videos</span>
+                <span class="dash-tab" onclick="renderPublicFolderView('Audio')">Audio</span>
+                <span class="dash-tab" onclick="renderPublicFolderView('Book')">Books</span>
+            </div>
+
+            <div id="publicFileContent"></div>
+        </div>
+    </div>
+
+    <div id="bulkDownloadBar" class="hidden">
+        <span id="selectedCount">0 files selected</span>
+        <div>
+            <button class="btn btn-primary" style="background: white; color: var(--dark-purple);" onclick="simulateBulkDownload()">Download Selected</button>
+            <button class="btn btn-outline" style="color: white; border-color: white;" onclick="clearSelection()">Cancel</button>
+        </div>
+    </div>
+
+    <div id="dashboardView" class="hidden dashboard-container" style="padding-top: 40px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <h2>Admin Dashboard</h2>
+            <button class="btn btn-outline" onclick="showPublic()">Log Out</button>
+        </div>
+
+        <div class="dash-tabs">
+            <div class="dash-tab active" onclick="switchAdminMediaType('Photo', this)">Photos</div>
+            <div class="dash-tab" onclick="switchAdminMediaType('Graphic', this)">Graphics</div>
+            <div class="dash-tab" onclick="switchAdminMediaType('Video', this)">Videos</div>
+            <div class="dash-tab" onclick="switchAdminMediaType('Audio', this)">Audio</div>
+            <div class="dash-tab" onclick="switchAdminMediaType('Book', this)">Books</div>
+        </div>
+
+        <div class="upload-card">
+            <div id="adminFolderListArea">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                    <h3 id="adminSectionTitle">Manage Photo Folders</h3>
+                    <button class="btn btn-primary" onclick="openAddFolderModal()">+ Create Folder</button>
+                </div>
+                <div class="folder-grid" id="adminFolderGrid"></div>
+            </div>
+
+            <div id="adminFileView" class="hidden">
+                <button class="btn btn-outline" style="margin-bottom: 15px;" onclick="backToAdminFolders()">← Back to Folders</button>
+                
+                <h3 style="margin-bottom: 10px; color: var(--primary-purple);">Upload to: <span id="targetFolderName"></span></h3>
+                
+                <div style="border: 2px dashed #ddd; padding: 20px; text-align: center; border-radius: 8px; margin-bottom: 30px; background: #fafafa;">
+                    <input type="text" id="uploadTitle" class="form-input" placeholder="File Title (Optional)" style="margin-bottom: 10px;">
+                    <input type="file" id="fileInput" class="form-input" multiple>
+                    <button class="btn btn-primary w-full" style="margin-top: 10px;" onclick="uploadFiles()">Upload Files</button>
+                </div>
+
+                <h3>Existing Files in Folder</h3>
+                <div id="adminFileList" style="margin-top: 10px; border: 1px solid #eee; border-radius: 8px;">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="authView" class="hidden">
+        <div style="max-width: 400px; margin: 100px auto; background: white; padding: 30px; border-radius: 12px; box-shadow: var(--shadow-md); text-align: center;">
+            <h2>Admin Login</h2>
+            <input type="password" class="form-input" style="margin: 20px 0;" placeholder="Enter Password">
+            <button class="btn btn-primary w-full" onclick="showDashboard()">Login</button>
+            <p style="margin-top: 15px; cursor: pointer;" onclick="showPublic()">Cancel</p>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        let mediaFolders = {
+            'Photo': [{ id: 101, name: "Sunday Service", type: "Photo" }, { id: 102, name: "Youth Event", type: "Photo" }],
+            'Graphic': [{ id: 201, name: "Flyers", type: "Graphic" }],
+            'Video': [{ id: 301, name: "Sermon Clips", type: "Video" }],
+            'Audio': [{ id: 401, name: "Audio Sermons", type: "Audio" }],
+            'Book': [{ id: 501, name: "E-Books", type: "Book" }]
+        };
+
+        let mediaFiles = [
+            { id: 1, title: "Worship Moment", folderId: 101, type: "Photo", url: "https://images.unsplash.com/photo-1510590337019-5ef2d39aa7b8?w=500" },
+            { id: 2, title: "Choir Special", folderId: 101, type: "Photo", url: "https://images.unsplash.com/photo-1523580494863-6f3031224c94?w=500" },
+            { id: 3, title: "Dominion Sermon", folderId: 401, type: "Audio", url: "#" },
+            { id: 4, title: "Vision 2024", folderId: 501, type: "Book", url: "#" },
+            { id: 5, title: "Welcome Video", folderId: 301, type: "Video", url: "https://www.w3schools.com/html/mov_bbb.mp4" } // Sample video URL
+        ];
+
+        let currentAdminType = 'Photo';
+        let currentAdminFolderId = null;
+        let selectedPublicFiles = [];
+
+        // --- NAVIGATION ---
+        function switchView(id) {
+            document.getElementById('publicView').classList.add('hidden');
+            document.getElementById('dashboardView').classList.add('hidden');
+            document.getElementById('authView').classList.add('hidden');
+            document.getElementById('previewModal').classList.add('hidden');
+            document.getElementById(id).classList.remove('hidden');
+            window.scrollTo(0,0);
+        }
+        function showPublic() { switchView('publicView'); renderPublicFolderView('Photo'); }
+        function showLogin() { switchView('authView'); }
+        function showDashboard() { switchView('dashboardView'); renderAdminFolders(); }
+
+        // --- SLIDER LOGIC (RESTORED) ---
+        let slideIndex = 0;
+        const slides = document.querySelectorAll('.hero-slide');
+        setInterval(() => {
+            slides.forEach(s => s.classList.remove('active'));
+            slideIndex = (slideIndex + 1) % slides.length;
+            slides[slideIndex].classList.add('active');
+        }, 5000);
+
+        // --- PREVIEW LOGIC (NEW) ---
+        function openPreview(id) {
+            const file = mediaFiles.find(f => f.id === id);
+            if (!file) return;
+
+            const modal = document.getElementById('previewModal');
+            const container = document.getElementById('previewContainer');
+            document.getElementById('previewTitle').innerText = file.title;
+            document.getElementById('previewDownloadLink').href = file.url; // In real app, this is download link
+            
+            container.innerHTML = ''; // Clear previous
+
+            if (file.type === 'Photo' || file.type === 'Graphic') {
+                container.innerHTML = `<img src="${file.url}" class="preview-media">`;
+            } else if (file.type === 'Video') {
+                container.innerHTML = `<video src="${file.url}" controls class="preview-media" style="width:100%"></video>`;
+            } else if (file.type === 'Audio') {
+                container.innerHTML = `<div style="padding:40px; text-align:center;"><span style="font-size:50px;">🎧</span><br><br><audio controls src="${file.url}" style="width:100%"></audio></div>`;
+            } else {
+                container.innerHTML = `<div style="padding:40px; text-align:center;"><span style="font-size:50px;">📚</span><p>Preview not available for PDF.</p></div>`;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closePreview() {
+            document.getElementById('previewModal').classList.add('hidden');
+            // Stop video/audio if playing
+            document.getElementById('previewContainer').innerHTML = '';
+        }
+
+        // --- PUBLIC GALLERY LOGIC ---
+        function renderPublicFolderView(type, folderId = null) {
+            const container = document.getElementById('publicFileContent');
+            const tabs = document.querySelectorAll('#publicView .dash-tab');
+            tabs.forEach(t => t.innerText === type ? t.classList.add('active') : t.classList.remove('active'));
+
+            const folders = mediaFolders[type] || [];
+
+            if (folderId === null && folders.length > 0) {
+                // Show Folders
+                let html = `<div class="folder-grid">`;
+                folders.forEach(f => {
+                    const count = mediaFiles.filter(file => file.folderId === f.id).length;
+                    html += `<div class="folder-item" onclick="renderPublicFolderView('${type}', ${f.id})">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--primary-purple);"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2z"/></svg>
+                        <h3>${f.name}</h3><small>${count} Files</small>
+                    </div>`;
+                });
+                html += `</div>`;
+                container.innerHTML = html;
+            } else {
+                // Show Files
+                let files = folderId ? mediaFiles.filter(f => f.folderId === folderId) : mediaFiles.filter(f => f.type === type);
+                let html = folderId ? `<button class="btn btn-outline" onclick="renderPublicFolderView('${type}')" style="margin-bottom:20px;">← Back</button>` : '';
+                html += `<div class="public-grid">`;
+                
+                files.forEach(f => {
+                    let visual = '';
+                    if (['Photo','Graphic'].includes(f.type)) visual = `<img src="${f.url}" class="card-visual" onclick="openPreview(${f.id})">`;
+                    else if (f.type === 'Video') visual = `<div class="card-visual" onclick="openPreview(${f.id})" style="display:flex;align-items:center;justify-content:center;font-size:40px;color:#777;">▶</div>`;
+                    else if (f.type === 'Audio') visual = `<div class="card-visual" onclick="openPreview(${f.id})" style="display:flex;align-items:center;justify-content:center;font-size:40px;color:#777;">🎧</div>`;
+                    else visual = `<div class="card-visual" onclick="openPreview(${f.id})" style="display:flex;align-items:center;justify-content:center;font-size:40px;color:#777;">📚</div>`;
+
+                    html += `
+                        <div class="file-card">
+                            ${visual}
+                            <input type="checkbox" style="position:absolute; top:10px; right:10px; width:20px; height:20px;" onchange="toggleSelect(${f.id}, this)">
+                            <div style="padding:15px;">
+                                <h4 style="font-size:1rem; margin-bottom:5px;">${f.title}</h4>
+                                <button class="btn btn-outline w-full" style="padding:5px;" onclick="alert('Download started')">Download</button>
+                            </div>
+                        </div>`;
+                });
+                html += `</div>`;
+                container.innerHTML = html;
+            }
+        }
+
+        function toggleSelect(id, cb) {
+            if(cb.checked) selectedPublicFiles.push(id);
+            else selectedPublicFiles = selectedPublicFiles.filter(x => x !== id);
+            
+            const bar = document.getElementById('bulkDownloadBar');
+            document.getElementById('selectedCount').innerText = `${selectedPublicFiles.length} files selected`;
+            selectedPublicFiles.length > 0 ? bar.classList.remove('hidden') : bar.classList.add('hidden');
+        }
+
+        function clearSelection() {
+            selectedPublicFiles = [];
+            document.getElementById('bulkDownloadBar').classList.add('hidden');
+            document.querySelectorAll('input[type="checkbox"]').forEach(c => c.checked = false);
+        }
+
+        // --- ADMIN LOGIC (WITH DELETE) ---
+        function switchAdminMediaType(type, btn) {
+            currentAdminType = type;
+            document.querySelectorAll('#dashboardView .dash-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            backToAdminFolders();
+        }
+
+        function renderAdminFolders() {
+            const container = document.getElementById('adminFolderGrid');
+            const folders = mediaFolders[currentAdminType] || [];
+            
+            // Treat non-folder types as single folder for simplicity in this logic
+            if(!['Photo','Graphic'].includes(currentAdminType) && folders.length === 0) {
+                 mediaFolders[currentAdminType] = [{id: 999, name: `${currentAdminType} Library`, type: currentAdminType}];
+            }
+
+            container.innerHTML = '';
+            (mediaFolders[currentAdminType] || []).forEach(f => {
+                const div = document.createElement('div');
+                div.className = 'folder-item';
+                div.innerHTML = `<h3>${f.name}</h3>`;
+                div.onclick = () => openAdminFolder(f.id, f.name);
+                container.appendChild(div);
+            });
+            document.getElementById('adminSectionTitle').innerText = `Manage ${currentAdminType} Folders`;
+        }
+
+        function openAdminFolder(id, name) {
+            currentAdminFolderId = id;
+            document.getElementById('adminFolderListArea').classList.add('hidden');
+            document.getElementById('adminFileView').classList.remove('hidden');
+            document.getElementById('targetFolderName').innerText = name;
+            renderAdminFileList();
+        }
+
+        function backToAdminFolders() {
+            document.getElementById('adminFileView').classList.add('hidden');
+            document.getElementById('adminFolderListArea').classList.remove('hidden');
+            renderAdminFolders();
+        }
+
+        function renderAdminFileList() {
+            const list = document.getElementById('adminFileList');
+            const files = mediaFiles.filter(f => f.folderId === currentAdminFolderId);
+            list.innerHTML = '';
+
+            if (files.length === 0) list.innerHTML = '<p style="padding:20px; text-align:center; color:#777;">No files here yet.</p>';
+
+            files.forEach(f => {
+                const item = document.createElement('div');
+                item.className = 'file-list-item';
+                item.innerHTML = `
+                    <span>${f.title}</span>
+                    <button class="btn btn-danger" onclick="deleteFile(${f.id})">Delete</button>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function uploadFiles() {
+            const input = document.getElementById('fileInput');
+            const titleInput = document.getElementById('uploadTitle');
+            
+            if (input.files.length === 0) return alert("Select files first");
+
+            Array.from(input.files).forEach((file, idx) => {
+                const url = URL.createObjectURL(file); // Offline preview url
+                mediaFiles.push({
+                    id: Date.now() + idx,
+                    title: titleInput.value || file.name,
+                    folderId: currentAdminFolderId,
+                    type: currentAdminType,
+                    url: url
+                });
+            });
+            
+            alert("Uploaded successfully!");
+            input.value = '';
+            titleInput.value = '';
+            renderAdminFileList();
+        }
+
+        function deleteFile(id) {
+            if(confirm("Are you sure you want to delete this file?")) {
+                mediaFiles = mediaFiles.filter(f => f.id !== id);
+                renderAdminFileList();
+            }
+        }
+
+        function openAddFolderModal() {
+            const name = prompt("Enter Folder Name:");
+            if(name) {
+                if(!mediaFolders[currentAdminType]) mediaFolders[currentAdminType] = [];
+                mediaFolders[currentAdminType].push({ id: Date.now(), name: name, type: currentAdminType });
+                renderAdminFolders();
+            }
+        }
+
+        // Init
+        showPublic();
+    </script>
+</body>
+</html>
